@@ -2,6 +2,7 @@ import BillingReviewNotice from "@/app/billing-review-notice";
 import { createClient } from "@/lib/supabase/server";
 import { notFound } from "next/navigation";
 import Link from "next/link";
+import { Download } from "lucide-react";
 import ContractUpload from "./contract-upload";
 import LicenseUpload from "@/app/renters/[id]/license-upload";
 import TrailerDocuments from "@/app/trailers/trailer-documents";
@@ -94,7 +95,7 @@ export default async function RentalDetailPage({ params }: { params: Promise<{ i
     <div className="space-y-8">
       <BillingReviewNotice count={rental.status !== "active" && !rental.end_date ? 1 : 0} />
       {rental.completion_note && <p className="text-sm text-muted">{rental.completion_note}</p>}
-      <div className="flex items-start justify-between">
+      <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <span className={rental.status === "active" ? "badge-success" : "badge-neutral"}>
             {rental.status}
@@ -107,7 +108,12 @@ export default async function RentalDetailPage({ params }: { params: Promise<{ i
             View trailer →
           </Link>
         </div>
-        <RentalControls rentalId={rental.id} status={rental.status} canUndo={!!canUndo} />
+        <div className="flex flex-wrap items-start gap-2">
+          <a href={`/api/rental-statement/${rental.id}`} download className="btn-secondary">
+            <Download size={16} aria-hidden="true" /> Download Rental Statement
+          </a>
+          <RentalControls rentalId={rental.id} status={rental.status} canUndo={!!canUndo} />
+        </div>
       </div>
 
       <div className="grid sm:grid-cols-2 gap-4">

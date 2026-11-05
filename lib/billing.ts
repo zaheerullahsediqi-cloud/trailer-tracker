@@ -27,8 +27,12 @@ function invoiceScheduleDate(r: any, date: string): string {
 // Rent is due after the first billing period. Payments apply oldest-first;
 // deposits and down payments are tracked separately and are not rent payments.
 export function rentalBalance(r: any, payments: any[] = [], invoices: any[] = [], today = todayISO()) {
+  return rentalBillingDetails(r, payments, invoices, today).balance;
+}
+export function rentalBillingDetails(r: any, payments: any[], invoices: any[], today: string) {
   const horizon = addDays(today, 5);
   const charges = new Map<string, number>();
+  const invoiceNumbers = new Map<string, string>();
   const needsReview = r.status !== 'active' && !r.end_date;
   const end = r.status === 'active' ? horizon : r.end_date;
   if (!Number.isFinite(Number(r.rate)) || Number(r.rate) < 0 || !Number.isInteger(Number(r.period_days)) || Number(r.period_days) <= 0) throw new Error('Invalid rental billing terms');
@@ -42,7 +46,10 @@ export function rentalBalance(r: any, payments: any[] = [], invoices: any[] = []
   for (const inv of [...invoices].sort((a,b) => String(a.created_at).localeCompare(String(b.created_at)))) {
     if (inv.rental_id === r.id) {
       const due = invoiceScheduleDate(r, inv.period_start);
-      if (due <= horizon) charges.set(due, Math.round(Number(inv.amount) * 100));
+      if (due <= horizon) {
+        charges.set(due, Math.round(Number(inv.amount) * 100));
+        invoiceNumbers.set(due, inv.invoice_number);
+      }
     }
   }
   let credit = payments.filter(p => p.rental_id === r.id && p.payment_date <= today).reduce((n,p) => n + Math.round(Number(p.amount) * 100), 0);
@@ -67,5 +74,9 @@ export function rentalBalance(r: any, payments: any[] = [], invoices: any[] = []
       futureCredit -= amount;
     }
   }
-  return { needsReview, nextScheduled, outstanding: outstanding / 100, overdue: overdue / 100, upcoming: upcoming / 100, nextUnpaid, credit: credit / 100 };
+  return {
+    charges,
+    invoiceNumbers,
+    balance: { needsReview, nextScheduled, outstanding: outstanding / 100, overdue: overdue / 100, upcoming: upcoming / 100, nextUnpaid, credit: credit / 100 },
+  };
 }
