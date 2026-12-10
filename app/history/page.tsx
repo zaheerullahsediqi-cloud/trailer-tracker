@@ -1,3 +1,5 @@
+import TrailerSwapHistory from "@/app/rentals/trailer-swap-history";
+import { loadRentalSwaps } from "@/lib/rental-trailer-history";
 import Link from "next/link";
 import { Truck, FileText, Clock } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
@@ -14,6 +16,7 @@ function monthsBetween(start: string, end: string): number {
 export default async function HistoryPage({ searchParams }: { searchParams: Promise<{ view?: string }> }) {
   const supabase = await createClient();
   const { trailers, rentals, payments, today } = await loadBillingData(supabase);
+  const swaps = await loadRentalSwaps(supabase);
   const previous = rentals.filter((r) => r.status !== "active").sort((a, b) => b.start_date.localeCompare(a.start_date));
   const previousTrailers = trailers.filter((t) => t.status === "sold" || previous.some((r) => r.trailer_id === t.id));
   const rentalView = (await searchParams).view === "rentals";
@@ -57,6 +60,8 @@ export default async function HistoryPage({ searchParams }: { searchParams: Prom
           <FileText size={16} /> Previous rentals ({previous.length})
         </Link>
       </div>
+
+      <TrailerSwapHistory swaps={swaps} />
 
       {rentalView ? (
         <div className="grid md:grid-cols-2 gap-4">
@@ -174,7 +179,7 @@ export default async function HistoryPage({ searchParams }: { searchParams: Prom
                         <p className="font-bold text-primary dark:text-white">{totalMonths} months</p>
                       </div>
                       <div>
-                        <p className="text-xs text-muted">Total Rental Revenue</p>
+                        <p className="text-xs text-muted">Completed agreement collections</p>
                         <p className="font-bold text-primary dark:text-white">${totalRevenue.toLocaleString()}</p>
                       </div>
                     </div>

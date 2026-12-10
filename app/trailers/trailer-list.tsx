@@ -16,7 +16,8 @@ const STATUS_OPTIONS = [
 ];
 
 const SORT_OPTIONS = [
-  { key: "unit", label: "Unit Number" },
+  { key: "hauling", label: "Unit hauling" },
+  { key: "unit", label: "Trailer #" },
   { key: "vin", label: "VIN" },
   { key: "last_service", label: "Last Service" },
 ];
@@ -27,7 +28,7 @@ export default function TrailerList({ trailers, initialCategory = "all" }: { tra
   const [status, setStatus] = useState("all");
   const [renterId, setRenterId] = useState("all");
   const [trailerType, setTrailerType] = useState("all");
-  const [sortBy, setSortBy] = useState("unit");
+  const [sortBy, setSortBy] = useState("hauling");
   const [sheetOpen, setSheetOpen] = useState(false);
   const [view, setView] = useState<"table" | "cards">("table");
 
@@ -51,7 +52,7 @@ export default function TrailerList({ trailers, initialCategory = "all" }: { tra
       const q = search.trim().toLowerCase();
       result = result.filter(
         (t) =>
-          [t.vin,t.unit_number,t.plate,t.make,t.model,t.year,t.inventory_renter_name,t.buyer_name,t.rental?.renters?.name].some(value => String(value ?? "").toLowerCase().includes(q))
+          [t.vin,t.unit_number,t.unit_hauling,t.plate,t.make,t.model,t.year,t.inventory_renter_name,t.buyer_name,t.rental?.renters?.name].some(value => String(value ?? "").toLowerCase().includes(q))
       );
     }
     if (status === "rented") result = result.filter((t) => inventoryCategory(t) === "rented_out");
@@ -60,6 +61,11 @@ export default function TrailerList({ trailers, initialCategory = "all" }: { tra
     if (trailerType !== "all") result = result.filter((t) => t.trailer_type === trailerType);
 
     const sorted = [...result];
+    if (sortBy === "hauling") sorted.sort((a, b) => {
+      const left = String(a.unit_hauling ?? "").trim();
+      const right = String(b.unit_hauling ?? "").trim();
+      return Number(!left) - Number(!right) || left.localeCompare(right, "en", { numeric: true }) || a.vin.localeCompare(b.vin);
+    });
     if (sortBy === "unit") sorted.sort((a, b) => (a.unit_number ? 0 : 1) - (b.unit_number ? 0 : 1) || (a.unit_number || a.vin).localeCompare(b.unit_number || b.vin, undefined, { numeric: true }));
     if (sortBy === "vin") sorted.sort((a, b) => a.vin.localeCompare(b.vin));
     if (sortBy === "last_service")
@@ -67,7 +73,7 @@ export default function TrailerList({ trailers, initialCategory = "all" }: { tra
     return sorted;
   }, [trailers, category, search, status, renterId, trailerType, sortBy]);
 
-  const hasActiveFilters = !!search.trim() || category !== "all" || status !== "all" || renterId !== "all" || trailerType !== "all" || sortBy !== "unit";
+  const hasActiveFilters = !!search.trim() || category !== "all" || status !== "all" || renterId !== "all" || trailerType !== "all" || sortBy !== "hauling";
 
   function clearFilters() {
     setCategory("all");
@@ -75,7 +81,7 @@ export default function TrailerList({ trailers, initialCategory = "all" }: { tra
     setStatus("all");
     setRenterId("all");
     setTrailerType("all");
-    setSortBy("unit");
+    setSortBy("hauling");
   }
 
   function exportInventory() {

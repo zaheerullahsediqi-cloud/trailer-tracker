@@ -76,15 +76,12 @@ export function buildInventoryPdfRows(
       };
     })
     .sort((a, b) => {
-      if (a.unit && b.unit)
-        return (
-          a.unit.localeCompare(b.unit, "en", { numeric: true }) ||
-          a.vin.localeCompare(b.vin)
-        );
-      if (a.unit || b.unit) return a.unit ? -1 : 1;
-      return (
-        a.makeModel.localeCompare(b.makeModel) || a.vin.localeCompare(b.vin)
-      );
+      const left = (a.haulingUnit || "").trim();
+      const right = (b.haulingUnit || "").trim();
+      return Number(!left) - Number(!right)
+        || left.localeCompare(right, "en", { numeric: true })
+        || a.unit.localeCompare(b.unit, "en", { numeric: true })
+        || a.vin.localeCompare(b.vin);
     });
 }
 

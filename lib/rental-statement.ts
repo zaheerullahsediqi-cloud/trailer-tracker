@@ -1,5 +1,6 @@
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
 import { rentalBillingDetails } from "./billing";
+import type { RentalTrailerSwap } from "./rental-trailer-history";
 import { safeText } from "./pdf-text";
 
 const currency = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
@@ -35,7 +36,7 @@ export function rentalStatementLedger(rental: any, payments: any[], invoices: an
   return { rows, totalCharges, totalPaid, overdue: cents(balance.overdue), needsReview: balance.needsReview };
 }
 
-export async function generateRentalStatement(rental: any, payments: any[], invoices: any[], date: string, companyName: string) {
+export async function generateRentalStatement(rental: any, payments: any[], invoices: any[], date: string, companyName: string, swaps: RentalTrailerSwap[] = []) {
   const ledger = rentalStatementLedger(rental, payments, invoices, date);
   const pdf = await PDFDocument.create();
   pdf.setTitle("Rental Statement");
@@ -93,11 +94,19 @@ export async function generateRentalStatement(rental: any, payments: any[], invo
   const trailer = rental.trailers;
   header();
   paragraph("Renter: " + rental.renters.name);
-  paragraph("Trailer: " + [trailer.year, trailer.make, trailer.model].filter(Boolean).join(" "));
+  paragraph("Current trailer: " + [trailer.year, trailer.make, trailer.model].filter(Boolean).join(" "));
   paragraph("Unit: " + (trailer.unit_number || "Unassigned") + "   /   VIN: " + trailer.vin + "   /   Plate: " + (trailer.plate || "On file"));
   paragraph("Started: " + rental.start_date + "   /   Ended: " + (rental.end_date || (rental.status === "active" ? "Active" : "Date unavailable")));
   const period = rental.period === "custom" ? "every " + rental.period_days + " days" : rental.period;
   paragraph("Current agreed rate: " + money(cents(rental.rate)) + " " + period);
+  if (swaps.length) {
+    y -= 10;
+    paragraph("Trailer swap history (rental and payments continue across these trailers)");
+    for (const swap of swaps) {
+      paragraph(swap.swap_date + " / Returned: " + (swap.from_snapshot.unit_number || "Unassigned #") + " / VIN " + swap.from_snapshot.vin);
+      paragraph("Replacement: " + (swap.to_snapshot.unit_number || "Unassigned #") + " / VIN " + swap.to_snapshot.vin);
+    }
+  }
   if (y < 170) nextPage();
   y -= 16;
   const net = ledger.totalCharges - ledger.totalPaid;

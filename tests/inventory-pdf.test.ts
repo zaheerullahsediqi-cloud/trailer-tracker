@@ -186,3 +186,13 @@ test("trailer numbers and hauling units stay independent including leading zeros
   assert.equal(second.unit, "TL-110");
   assert.equal(second.haulingUnit, "");
 });
+
+test("inventory sorts hauling units numerically and puts unassigned hauling units last", () => {
+  const rows = buildInventoryPdfRows([
+    { ...originals[0], id: "ten", unit_number: "1", unit_hauling: "110" },
+    { ...originals[0], id: "eight", unit_number: "99", unit_hauling: "08" },
+    { ...originals[0], id: "two", unit_number: "90", unit_hauling: "02" },
+    { ...originals[0], id: "empty", unit_number: "0", unit_hauling: null },
+  ], []);
+  assert.deepEqual(rows.map(row => row.id), ["two", "eight", "ten", "empty"]);
+});

@@ -46,6 +46,7 @@ export default function TrailerDetailTabs({
   rentals,
   payments,
   photos,
+  hasSwaps = false,
 }: {
   trailer: any;
   photoUrl: string | null;
@@ -54,6 +55,7 @@ export default function TrailerDetailTabs({
   rentals: any[];
   payments: any[];
   photos: any[];
+  hasSwaps?: boolean;
 }) {
   const [tab, setTab] = useState("overview");
   const [editing, setEditing] = useState(false);
@@ -61,7 +63,7 @@ export default function TrailerDetailTabs({
   const [error, setError] = useState<string | null>(null);
   const router = useRouter();
 
-  const activeRental = rentals.find((r) => r.status === "active");
+  const activeRental = rentals.find((r) => r.status === "active" && !r.historyOnly);
   const totalCollected = payments.reduce((sum, p) => sum + Number(p.amount), 0);
 
   return (
@@ -294,6 +296,7 @@ export default function TrailerDetailTabs({
           </div>
         ))}
 
+      {hasSwaps && <p className="text-sm text-muted">Linked rental agreements can cover multiple trailers. Their payment totals, contracts and photos cover the whole agreement. See the swap history for trailer handover dates.</p>}
       {tab === "rentals" && (
         <div className="card divide-y divide-border dark:divide-slate-800 overflow-hidden">
           {rentals.map((r: any) => (
@@ -312,7 +315,7 @@ export default function TrailerDetailTabs({
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2 flex-wrap">
                   <p className="text-sm font-semibold text-primary dark:text-white">{r.renters?.name}</p>
-                  <span className={r.status === "active" ? "badge-success" : "badge-neutral"}>{r.status}</span>
+                  <span className={r.status === "active" ? "badge-success" : "badge-neutral"}>{r.historyOnly ? "Continued on another trailer" : r.status}</span>
                 </div>
                 <p className="text-xs text-muted mt-0.5">
                   {r.start_date} → {r.end_date || (r.status === "active" ? "ongoing" : "not recorded")}
@@ -328,7 +331,7 @@ export default function TrailerDetailTabs({
 
       {tab === "payments" && (
         <div className="card p-5">
-          <p className="text-2xl font-bold text-primary dark:text-white mb-4">${totalCollected.toFixed(2)} collected all-time</p>
+          <p className="text-2xl font-bold text-primary dark:text-white mb-4">${totalCollected.toFixed(2)} collected across linked agreements</p>
           <div className="space-y-1.5">
             {payments.map((p: any) => (
               <div key={p.id} className="flex items-center justify-between text-sm border-b border-border dark:border-slate-800 last:border-0 py-2">

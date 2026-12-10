@@ -1,3 +1,5 @@
+import TrailerSwapHistory from "@/app/rentals/trailer-swap-history";
+import { loadRentalSwaps } from "@/lib/rental-trailer-history";
 import { createClient } from "@/lib/supabase/server";
 import { notFound } from "next/navigation";
 import TrailerDetailTabs from "./trailer-detail-tabs";
@@ -7,10 +9,15 @@ export default async function TrailerDetailPage({ params }: { params: Promise<{ 
   const { data: trailer } = await supabase.from("trailers").select("*").eq("id", (await params).id).single();
   if (!trailer) notFound();
 
+  const swaps = (await loadRentalSwaps(supabase)).filter(swap => swap.from_trailer_id === trailer.id || swap.to_trailer_id === trailer.id);
+  const linkedRentalIds = [...new Set(swaps.map(swap => swap.rental_id))];
+  const rentalFilter = linkedRentalIds.length
+    ? `trailer_id.eq.${trailer.id},id.in.(${linkedRentalIds.join(",")})`
+    : `trailer_id.eq.${trailer.id}`;
   const { data: allRentals } = await supabase
     .from("rentals")
     .select("*, renters(name, email, phone)")
-    .eq("trailer_id", (await params).id)
+    .or(rentalFilter)
     .order("start_date", { ascending: false });
 
   const rentalIds = (allRentals ?? []).map((r: any) => r.id);
@@ -54,7 +61,7 @@ export default async function TrailerDetailPage({ params }: { params: Promise<{ 
         const { data } = await supabase.storage.from("contracts").createSignedUrl(r.contract_url, 60 * 60);
         contractUrl = data?.signedUrl ?? null;
       }
-      return { ...r, contractUrl };
+      return { ...r, contractUrl, historyOnly: r.trailer_id !== trailer.id };
     })
   );
 
@@ -66,6 +73,8 @@ export default async function TrailerDetailPage({ params }: { params: Promise<{ 
   );
 
   return (
+    <div className="space-y-6">
+    <TrailerSwapHistory swaps={swaps} />
     <TrailerDetailTabs
       trailer={trailer}
       photoUrl={photoUrl}
@@ -74,6 +83,8 @@ export default async function TrailerDetailPage({ params }: { params: Promise<{ 
       rentals={rentalsWithContracts}
       payments={payments ?? []}
       photos={photosWithUrls}
+      hasSwaps={swaps.length > 0}
     />
+    </div>
   );
 }

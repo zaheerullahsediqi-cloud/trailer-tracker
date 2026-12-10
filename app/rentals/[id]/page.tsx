@@ -1,3 +1,7 @@
+import SwapTrailer from "./swap-trailer";
+import TrailerSwapHistory from "../trailer-swap-history";
+import { loadRentalSwaps } from "@/lib/rental-trailer-history";
+import { addDays } from "@/lib/date";
 import BillingReviewNotice from "@/app/billing-review-notice";
 import { createClient } from "@/lib/supabase/server";
 import { notFound } from "next/navigation";
@@ -23,9 +27,13 @@ export default async function RentalDetailPage({ params }: { params: Promise<{ i
     .single();
 
   if (!rental) notFound();
-  const { data: canUndo } = rental.status === "completed"
-    ? await supabase.rpc("tracker_admin")
-    : { data: false };
+  const [{ data: admin }, swaps] = await Promise.all([
+    supabase.rpc("tracker_admin"),
+    loadRentalSwaps(supabase, rental.id),
+  ]);
+  const canUndo = rental.status === "completed" && admin;
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Chicago" }).format(new Date());
+  const minSwapDate = swaps.length ? addDays(swaps[swaps.length - 1].swap_date, 1) : rental.start_date;
 
   let contractUrl: string | null = null;
   if (rental.contract_url) {
@@ -112,6 +120,7 @@ export default async function RentalDetailPage({ params }: { params: Promise<{ i
           <a href={`/api/rental-statement/${rental.id}`} download className="btn-secondary">
             <Download size={16} aria-hidden="true" /> Download Rental Statement
           </a>
+          {admin && rental.status === "active" && <SwapTrailer rentalId={rental.id} current={rental.trailers} minDate={minSwapDate} today={today} />}
           <RentalControls rentalId={rental.id} status={rental.status} canUndo={!!canUndo} />
         </div>
       </div>
@@ -132,6 +141,8 @@ export default async function RentalDetailPage({ params }: { params: Promise<{ i
         <DownPaymentEdit rental={rental} />
       </div>
 
+      <TrailerSwapHistory swaps={swaps} />
+      {swaps.length > 0 && <p className="text-sm text-muted">Payments, contracts and condition photos belong to this continuing agreement and can cover earlier trailers. The swap history records each handover.</p>}
       <PaymentsLog rentalId={rental.id} payments={payments ?? []} />
 
       <ConditionPhotos rentalId={rental.id} pickupPhotos={pickupPhotos} returnPhotos={returnPhotos} />

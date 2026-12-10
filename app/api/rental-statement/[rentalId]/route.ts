@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { loadRentalSwaps } from "@/lib/rental-trailer-history";
 import { todayISO } from "@/lib/billing";
 import { generateRentalStatement } from "@/lib/rental-statement";
 import { getCompanySettings } from "@/lib/settings";
@@ -35,13 +36,14 @@ export async function GET(_: Request, { params }: { params: Promise<{ rentalId: 
         if (data.length < 500) return rows;
       }
     }
-    const [payments, invoices, { companyName }] = await Promise.all([
+    const [payments, invoices, { companyName }, swaps] = await Promise.all([
       transactions("payments", "rental_id, amount, payment_date, method"),
       transactions("invoices", "rental_id, amount, period_start, created_at, invoice_number"),
       getCompanySettings(supabase),
+      loadRentalSwaps(supabase, rentalId),
     ]);
     const date = todayISO();
-    const bytes = await generateRentalStatement(rental, payments, invoices, date, companyName);
+    const bytes = await generateRentalStatement(rental, payments, invoices, date, companyName, swaps);
     return new NextResponse(Buffer.from(bytes), {
       headers: {
         ...headers,
