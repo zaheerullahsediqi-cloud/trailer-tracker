@@ -123,6 +123,10 @@ export default function TrailerDetailTabs({
               <input name="unit_number" defaultValue={trailer.unit_number ?? ""} className="input" />
             </div>
             <div>
+              <label className="label" htmlFor="edit-unit-hauling">Unit hauling</label>
+              <input id="edit-unit-hauling" name="unit_hauling" defaultValue={trailer.unit_hauling ?? ""} className="input" placeholder="Truck / hauling unit number" />
+            </div>
+            <div>
               <label className="label">VIN</label>
               <input name="vin" defaultValue={trailer.vin} required className="input plate" />
             </div>

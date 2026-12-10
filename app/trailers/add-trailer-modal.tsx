@@ -104,9 +104,13 @@ export default function AddTrailerModal() {
           </div>
           <div className="space-y-4">
             <div>
-              <label className="label">Unit number *</label>
+              <label className="label">Trailer # *</label>
               <input name="unit_number" required className="input" placeholder="TL-1025" />
               <p className="text-xs text-muted mt-1">Unique identifier for this trailer</p>
+            </div>
+            <div>
+              <label className="label" htmlFor="new-unit-hauling">Unit hauling</label>
+              <input id="new-unit-hauling" name="unit_hauling" className="input" placeholder="Truck / hauling unit number" />
             </div>
             <div>
               <label className="label" htmlFor="inventory-category">Inventory category</label>

@@ -21,6 +21,7 @@ export async function addTrailer(formData: FormData) {
   const model = String(formData.get("model")).trim();
   const year = formData.get("year") ? Number(formData.get("year")) : null;
   const plate = String(formData.get("plate") || "").trim() || null;
+  const unit_hauling = String(formData.get("unit_hauling") || "").trim() || null;
   const unit_number = String(formData.get("unit_number") || "").trim() || null;
   const status = String(formData.get("status") || "available");
   const title_number = String(formData.get("title_number") || "").trim() || null;
@@ -30,7 +31,7 @@ export async function addTrailer(formData: FormData) {
 
   const { data, error } = await supabase
     .from("trailers")
-    .insert({ vin, make, model, year, plate, unit_number, status, inventory_category, title_number, plate_type, trailer_type, last_service_date })
+    .insert({ vin, make, model, year, plate, unit_number, unit_hauling, status, inventory_category, title_number, plate_type, trailer_type, last_service_date })
     .select("id")
     .single();
   if (error) throw new Error(error.message);
@@ -49,6 +50,7 @@ export async function updateTrailer(id: string, formData: FormData) {
   const model = String(formData.get("model")).trim();
   const year = formData.get("year") ? Number(formData.get("year")) : null;
   const plate = String(formData.get("plate") || "").trim() || null;
+  const unit_hauling = String(formData.get("unit_hauling") || "").trim() || null;
   const unit_number = String(formData.get("unit_number") || "").trim() || null;
   const status = String(formData.get("status") || "available");
   const title_number = String(formData.get("title_number") || "").trim() || null;
@@ -66,7 +68,7 @@ export async function updateTrailer(id: string, formData: FormData) {
   const { error } = await supabase
     .from("trailers")
     .update({
-      vin, make, model, year, plate, unit_number, status, inventory_category, title_number, plate_type, trailer_type, last_service_date,
+      vin, make, model, year, plate, unit_number, unit_hauling, status, inventory_category, title_number, plate_type, trailer_type, last_service_date,
       length_ft, capacity_lbs, sold_date, sold_price, buyer_name, sold_note, inventory_renter_name,
     })
     .eq("id", id).select("id").single();

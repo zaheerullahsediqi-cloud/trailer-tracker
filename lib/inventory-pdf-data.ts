@@ -12,6 +12,7 @@ export interface InventoryPdfTrailer {
   year?: number | string | null;
   plate?: string | null;
   unit_number?: string | null;
+  unit_hauling?: string | null;
   status: string;
   inventory_category?: string;
   inventory_renter_name?: string | null;
@@ -30,6 +31,7 @@ export interface InventoryPdfRow {
   vin: string;
   plate: string;
   unit: string;
+  haulingUnit?: string;
   renter: string;
   buyer: string;
   soldDate: string;
@@ -66,6 +68,7 @@ export function buildInventoryPdfRows(
         vin: trailer.vin,
         plate: trailer.plate || "",
         unit: trailer.unit_number || "",
+        haulingUnit: trailer.unit_hauling || "",
         renter: renter?.name || trailer.inventory_renter_name || "",
         buyer: trailer.buyer_name || "",
         soldDate: trailer.sold_date || "",
@@ -104,7 +107,7 @@ export async function loadInventoryPdfData(supabase: any) {
   const [trailers, rentals, settings] = await Promise.all([
     all(
       "trailers",
-      "id,vin,make,model,year,plate,unit_number,status,inventory_category,inventory_renter_name,buyer_name,sold_date",
+      "id,vin,make,model,year,plate,unit_number,unit_hauling,status,inventory_category,inventory_renter_name,buyer_name,sold_date",
     ),
     all("rentals", "trailer_id,status,renters(name)", true),
     supabase

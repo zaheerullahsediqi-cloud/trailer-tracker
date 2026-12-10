@@ -173,3 +173,16 @@ test("inventory data loader retrieves more than 1000 records and excludes unrela
     ),
   );
 });
+
+test("trailer numbers and hauling units stay independent including leading zeros", () => {
+  const rows = buildInventoryPdfRows([
+    { ...originals[0], unit_number: "TL-004", unit_hauling: "008" },
+    { ...originals[1], unit_number: "TL-110", unit_hauling: null },
+  ], []);
+  const first = rows.find(row => row.id === originals[0].id)!;
+  assert.equal(first.unit, "TL-004");
+  assert.equal(first.haulingUnit, "008");
+  const second = rows.find(row => row.id === originals[1].id)!;
+  assert.equal(second.unit, "TL-110");
+  assert.equal(second.haulingUnit, "");
+});

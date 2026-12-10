@@ -289,6 +289,10 @@ export async function generateInventoryPdf(options: {
     const labels = sold
       ? ["#", "Year / Make / Model", "VIN", "Plate #", "Sold To", "Sold Date"]
       : ["#", "Year / Make / Model", "VIN", "Plate #", last];
+    if (last === "Trailer #") {
+      widths.splice(0, widths.length, 28, 208, 164, 100, 110, 110);
+      labels.splice(0, labels.length, "#", "Year / Make / Model", "VIN", "Plate #", "Trailer #", "Unit Hauling");
+    }
     return labels.map((label, i) => ({
       label,
       width: widths[i],
@@ -350,7 +354,7 @@ export async function generateInventoryPdf(options: {
     // Match the reference's second-page grouping for rented and sold trailers.
     if (index === 2) newPage();
     const last =
-      index === 0 ? "Unit Hauling" : index === 1 ? "Status" : "Rented To";
+      index === 0 ? "Trailer #" : index === 1 ? "Status" : "Rented To";
     const cols = columns(index === 3, last);
     if (y - 100 < BOTTOM) newPage();
     sectionHeading(index, cols, rows.length);
@@ -377,7 +381,7 @@ export async function generateInventoryPdf(options: {
     for (let rowIndex = 0; rowIndex < rows.length; rowIndex++) {
       const row = rows[rowIndex];
       const extra: string[] = [];
-      if (index !== 0 && row.unit) extra.push(`Unit hauling: ${row.unit}`);
+      if (index !== 0) extra.push(`Trailer #: ${row.unit || "-"}  |  Unit hauling: ${row.haulingUnit || "-"}`);
       if (
         ![
           "Available",
@@ -398,8 +402,9 @@ export async function generateInventoryPdf(options: {
             row.soldDate.slice(0, 4)
           : row.soldDate
         : "-";
-      const values =
-        index === 3
+      const values = index === 0
+        ? [String(rowIndex + 1), model, row.vin, row.plate || "-", row.unit || "-", row.haulingUnit || "-"]
+        : index === 3
           ? [
               String(rowIndex + 1),
               model,
